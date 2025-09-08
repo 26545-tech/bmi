@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>คำนวณ BMI</title>
+    <style>
+        /* กำหนดให้ body ใช้วิดีโอเป็นพื้นหลัง */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ตั้งค่าวิดีโอให้เป็นพื้นหลัง */
+        video.background-video {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* ทำให้วิดีโอเต็มพื้นที่ */
+            z-index: -1; /* วิดีโอจะอยู่ข้างหลังเนื้อหาทั้งหมด */
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            transform: scale(1);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .container:active {
+            transform: scale(0.98);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #333;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        input[type="number"]:focus {
+            opacity: 0.7;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #ff7e5f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease-in-out;
+        }
+
+        button:hover {
+            background-color: #feb47b;
+            transform: scale(1.05);
+        }
+
+        /* คำแนะนำ BMI */
+        .result {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* ทำให้ข้อความ BMI เด่น */
+        #result-text {
+            font-size: 30px;
+            font-weight: bold;
+            color: #ff7e5f;
+            padding: 10px;
+            border: 2px solid #ff7e5f;
+            border-radius: 5px;
+            background-color: #fff3e1;
+            margin-bottom: 20px;
+        }
+
+        /* ทำให้คำแนะนำเด่นขึ้น */
+        #bmi-advice {
+            font-size: 16px;
+            color: #333;
+            padding: 10px;
+        }
+
+        /* ผลลัพธ์ทั้งหมดจะอยู่ในกรอบ */
+        #result-container {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- วิดีโอพื้นหลัง -->
+    <video class="background-video" autoplay muted loop id="background-video">
+        <source src="https://cdn.pixabay.com/video/2019/10/09/27669-365224683_large.mp4" type="video/mp4">
+        Your browser does not support the video tag.
+    </video>
+
+    <div class="container">
+        <h1>คำนวณ BMI</h1>
+        <form id="bmi-form">
+            <label for="weight">น้ำหนัก (กิโลกรัม):</label>
+            <input type="number" id="weight" name="weight" required>
+
+            <label for="height">ส่วนสูง (เซนติเมตร):</label>
+            <input type="number" id="height" name="height" required>
+
+            <button type="submit">คำนวณ BMI</button>
+        </form>
+
+        <!-- แสดงผลลัพธ์ BMI และคำแนะนำ -->
+        <div id="result-container" class="result" style="display: none;">
+            <p id="result-text"></p>
+            <p id="bmi-advice" class="bmi-advice"></p>
+        </div>
+    </div>
+
+    <script>
+        // เพิ่ม event listener สำหรับการวนลูปของวิดีโอ
+        const video = document.getElementById('background-video');
+        let isReversed = false; // ตัวแปรตรวจสอบทิศทาง
+
+        video.addEventListener('ended', function() {
+            if (!isReversed) {
+                video.playbackRate = -1; // เปลี่ยนการเล่นเป็นย้อนกลับ
+                video.currentTime = video.duration; // ตั้งเวลาเริ่มต้นให้ตรงกับตอนจบ
+                video.play(); // เล่นย้อนกลับ
+                isReversed = true;
+            } else {
+                video.playbackRate = 1; // เปลี่ยนการเล่นกลับมาเป็นปกติ
+                video.currentTime = 0; // ตั้งเวลาเริ่มต้นใหม่
+                video.play(); // เล่นปกติ
+                isReversed = false;
+            }
+        });
+
+        // ฟังก์ชันคำนวณ BMI
+        document.getElementById("bmi-form").addEventListener("submit", function(event) {
+            event.preventDefault();
+
+            const weight = parseFloat(document.getElementById("weight").value);
+            const height = parseFloat(document.getElementById("height").value) / 100;
+
+            if (isNaN(weight) || isNaN(height) || weight <= 0 || height <= 0) {
+                alert("กรุณากรอกข้อมูลให้ถูกต้อง");
+                return;
+            }
+
+            const bmi = weight / (height * height);
+            let resultText = `BMI ของคุณคือ: ${bmi.toFixed(2)}`;
+            let bmiAdvice = "";
+
+            if (bmi < 18.5) {
+                bmiAdvice = "คุณมีน้ำหนักน้อยเกินไป (BMI < 18.5). ควรเพิ่มน้ำหนักให้พอดี! แนะนำให้ทานอาหารที่มีโปรตีนและแคลอรี่สูง";
+            } else if (bmi < 24.9) {
+                bmiAdvice = "คุณมีน้ำหนักปกติ (BMI 18.5 - 24.9). ดีมาก! รักษารูปร่างและสุขภาพด้วยการออกกำลังกาย";
+            } else if (bmi < 29.9) {
+                bmiAdvice = "คุณมีน้ำหนักเกิน (BMI 25 - 29.9). ควรพิจารณาลดน้ำหนักเพื่อสุขภาพ! ลองออกกำลังกายอย่างสม่ำเสมอและควบคุมการทานอาหาร";
+            } else {
+                bmiAdvice = "คุณเป็นโรคอ้วน (BMI ≥ 30). ควรปรึกษาแพทย์เพื่อคำแนะนำในการลดน้ำหนัก! การออกกำลังกายและการควบคุมอาหารเป็นสิ่งที่สำคัญ";
+            }
+
+            // แสดงผลลัพธ์ในหน้าเว็บ
+            document.getElementById("result-text").textContent = resultText;
+            document.getElementById("bmi-advice").textContent = bmiAdvice;
+
+            // แสดงผลลัพธ์ในหน้าหลัก
+            document.getElementById("result-container").style.display = "block";
+        });
+    </script>
+
+</body>
+</html>
